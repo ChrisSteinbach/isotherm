@@ -1,5 +1,4 @@
-import { toCartesian, type LatLon } from "spherical-delaunay";
-import { locatePoint } from "./locate";
+import { locateTriangle, toCartesian, type LatLon } from "spherical-delaunay";
 import type { StationModel } from "./model";
 import type { Station } from "./station";
 
@@ -21,11 +20,13 @@ export function temperatureAt(
   startTriangle?: number,
 ): TemperatureSample {
   const p = toCartesian(loc);
-  const { triangle, vertices, weights } = locatePoint(
-    model.ctx,
-    p,
-    startTriangle,
-  );
+  const location = locateTriangle(model.ctx, p, startTriangle);
+  if (location === null) {
+    throw new Error(
+      "locateTriangle returned null — full-sphere triangulation should contain every query point",
+    );
+  }
+  const { triangle, vertices, weights } = location;
 
   const stations: [Station, Station, Station] = [
     model.stations[vertices[0]],

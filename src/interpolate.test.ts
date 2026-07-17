@@ -1,6 +1,5 @@
-import { toCartesian } from "spherical-delaunay";
+import { locateTriangle, toCartesian } from "spherical-delaunay";
 import { buildStationModel } from "./model";
-import { locatePoint } from "./locate";
 import { temperatureAt } from "./interpolate";
 import type { Station } from "./station";
 
@@ -50,12 +49,13 @@ describe("temperatureAt", () => {
     const loc = { lat: 30, lon: 30 };
 
     const sample = temperatureAt(model, loc);
-    const expected = locatePoint(model.ctx, toCartesian(loc));
+    const expected = locateTriangle(model.ctx, toCartesian(loc));
 
-    expect(sample.triangle).toBe(expected.triangle);
-    expect(sample.weights).toEqual(expected.weights);
+    expect(expected).not.toBeNull();
+    expect(sample.triangle).toBe(expected!.triangle);
+    expect(sample.weights).toEqual(expected!.weights);
     expect(sample.stations.map((s) => model.stations.indexOf(s))).toEqual(
-      expected.vertices,
+      expected!.vertices,
     );
   });
 });
