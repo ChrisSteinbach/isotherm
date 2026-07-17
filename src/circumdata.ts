@@ -16,7 +16,8 @@ export interface Circumdata {
   cosRadii: Float64Array;
 }
 
-function vertexPoint(fd: FlatDelaunay, vertex: number): Point3D {
+/** Cartesian coordinates of vertex `vertex` in `fd`. */
+export function vertexPoint(fd: FlatDelaunay, vertex: number): Point3D {
   const vi = vertex * 3;
   return [
     fd.vertexPoints[vi],
