@@ -3,6 +3,7 @@ import { findNearestVertices, toCartesian } from "spherical-delaunay";
 import { temperatureAt } from "./interpolate";
 import { fetchMetarCsv, parseMetarCsv } from "./metar";
 import { buildStationModel, type StationModel } from "./model";
+import { renderTemperatureMap } from "./render";
 import { dedupeStations, type Station } from "./station";
 
 const DATA_FILE = "data/metars.csv";
@@ -12,6 +13,7 @@ const USAGE = `usage:
   isotherm fetch                  download current METAR observations → ${DATA_FILE}
   isotherm nearest <lat> <lon> [k]  k nearest stations (default 3)
   isotherm temp <lat> <lon>       interpolated temperature at a point
+  isotherm render [width]         world temperature map → out/world.png (default width 1440)
 `;
 
 function fail(message: string): never {
@@ -98,6 +100,22 @@ async function main(): Promise<void> {
         const weight = (sample.weights[i] * 100).toFixed(1).padStart(5);
         console.log(`  ${weight}%  ${describe(sample.stations[i])}`);
       }
+      break;
+    }
+
+    case "render": {
+      const width = args[0] ? Number(args[0]) : 1440;
+      if (!Number.isInteger(width) || width < 64) {
+        fail(`width must be an integer >= 64: ${args[0]}`);
+      }
+
+      const model = loadModel();
+      const started = performance.now();
+      const png = renderTemperatureMap(model, { width });
+      const elapsed = Math.round(performance.now() - started);
+      mkdirSync("out", { recursive: true });
+      writeFileSync("out/world.png", png);
+      console.log(`wrote out/world.png (${width}px wide) in ${elapsed} ms`);
       break;
     }
 

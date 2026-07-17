@@ -31,10 +31,14 @@ npm test                             # typecheck + unit tests
 
 ## Roadmap
 
-- [ ] M1: stations parsed + triangulated + nearest-station CLI
-- [ ] M2: barycentric interpolation at arbitrary lat/lon
-- [ ] M3: rendered world map (equirectangular heatmap + isotherm contours)
-- [ ] M4: natural-neighbor (Sibson) interpolation via the Voronoi dual
+- [x] M1: stations parsed + triangulated + nearest-station CLI
+      (~5k stations → ~10k triangles in ~100 ms)
+- [x] M2: barycentric interpolation at arbitrary lat/lon
+- [x] M3: rendered world map (equirectangular heatmap + isotherm contours;
+      1440×720 ≈ 1M interpolations in ~300 ms via containing-triangle hints)
+- [ ] M4: natural-neighbor (Sibson) interpolation via the Voronoi dual —
+      smooths the visible flat-shading of giant ocean triangles and finally
+      exercises `sphericalCircumcenter`
 - [ ] Data source 2: NOAA GHCN daily/monthly (historical/climate views)
 
 ## API friction log
