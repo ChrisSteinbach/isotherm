@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { findNearestVertices, toCartesian } from "spherical-delaunay";
-import { temperatureAt } from "./interpolate";
+import { sibsonTemperatureAt, temperatureAt } from "./interpolate";
 import { fetchMetarCsv, parseMetarCsv } from "./metar";
 import { buildStationModel, type StationModel } from "./model";
 import { renderTemperatureMap } from "./render";
@@ -12,8 +12,10 @@ const EARTH_RADIUS_KM = 6371;
 const USAGE = `usage:
   isotherm fetch                  download current METAR observations → ${DATA_FILE}
   isotherm nearest <lat> <lon> [k]  k nearest stations (default 3)
-  isotherm temp <lat> <lon>       interpolated temperature at a point
-  isotherm render [width]         world temperature map → out/world.png (default width 1440)
+  isotherm temp <lat> <lon> [--sibson]  interpolated temperature at a point
+                                   (--sibson: natural-neighbor instead of barycentric)
+  isotherm render [width] [--sibson]  world temperature map → out/world.png
+                                   (--sibson: → out/world-sibson.png, natural-neighbor) (default width 1440)
 `;
 
 function fail(message: string): never {
@@ -59,7 +61,9 @@ function describe(station: Station): string {
 }
 
 async function main(): Promise<void> {
-  const [command, ...args] = process.argv.slice(2);
+  const [command, ...rawArgs] = process.argv.slice(2);
+  const sibson = rawArgs.includes("--sibson");
+  const args = rawArgs.filter((a) => !a.startsWith("--"));
 
   switch (command) {
     case "fetch": {
@@ -94,11 +98,26 @@ async function main(): Promise<void> {
       const loc = parseLatLon(args[0], args[1]);
 
       const model = loadModel();
-      const sample = temperatureAt(model, loc);
-      console.log(`${sample.tempC.toFixed(1)} °C at ${loc.lat},${loc.lon}`);
-      for (let i = 0; i < 3; i++) {
-        const weight = (sample.weights[i] * 100).toFixed(1).padStart(5);
-        console.log(`  ${weight}%  ${describe(sample.stations[i])}`);
+      if (sibson) {
+        const sample = sibsonTemperatureAt(model, loc);
+        console.log(
+          `${sample.tempC.toFixed(1)} °C at ${loc.lat},${loc.lon} [method: ${sample.method}]`,
+        );
+        const byWeightDesc = sample.stations
+          .map((station, i) => ({ station, weight: sample.weights[i] }))
+          .sort((a, b) => b.weight - a.weight);
+        for (const { station, weight } of byWeightDesc) {
+          console.log(
+            `  ${(weight * 100).toFixed(1).padStart(5)}%  ${describe(station)}`,
+          );
+        }
+      } else {
+        const sample = temperatureAt(model, loc);
+        console.log(`${sample.tempC.toFixed(1)} °C at ${loc.lat},${loc.lon}`);
+        for (let i = 0; i < 3; i++) {
+          const weight = (sample.weights[i] * 100).toFixed(1).padStart(5);
+          console.log(`  ${weight}%  ${describe(sample.stations[i])}`);
+        }
       }
       break;
     }
@@ -111,11 +130,12 @@ async function main(): Promise<void> {
 
       const model = loadModel();
       const started = performance.now();
-      const png = renderTemperatureMap(model, { width });
+      const png = renderTemperatureMap(model, { width, sibson });
       const elapsed = Math.round(performance.now() - started);
       mkdirSync("out", { recursive: true });
-      writeFileSync("out/world.png", png);
-      console.log(`wrote out/world.png (${width}px wide) in ${elapsed} ms`);
+      const outFile = sibson ? "out/world-sibson.png" : "out/world.png";
+      writeFileSync(outFile, png);
+      console.log(`wrote ${outFile} (${width}px wide) in ${elapsed} ms`);
       break;
     }
 

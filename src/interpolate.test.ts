@@ -1,6 +1,6 @@
 import { locateTriangle, toCartesian } from "spherical-delaunay";
 import { buildStationModel } from "./model";
-import { temperatureAt } from "./interpolate";
+import { sibsonTemperatureAt, temperatureAt } from "./interpolate";
 import type { Station } from "./station";
 
 function station(id: string, lat: number, lon: number, tempC: number): Station {
@@ -57,5 +57,37 @@ describe("temperatureAt", () => {
     expect(sample.stations.map((s) => model.stations.indexOf(s))).toEqual(
       expected!.vertices,
     );
+  });
+});
+
+describe("sibsonTemperatureAt", () => {
+  it("returns the station's own temperature exactly at its location", () => {
+    const model = buildStationModel(octahedron);
+
+    const sample = sibsonTemperatureAt(model, { lat: 0, lon: 0 }); // station A
+
+    expect(sample.method).toBe("sibson");
+    expect(Math.abs(sample.tempC - 10)).toBeLessThan(1e-9);
+  });
+
+  it("averages every antipodal symmetric pair to the same 15 at their shared symmetry point (pure symmetry, no magic constants)", () => {
+    // Every antipodal pair (N,S), (A,B), (C,D) averages to 15, and (0, 45)
+    // is equidistant from both stations of each pair by the octahedron's
+    // own symmetry -- so the Sibson-interpolated value there must be 15
+    // regardless of the details of how the weights are computed.
+    const symmetricPairs = [
+      station("N", 90, 0, 5),
+      station("S", -90, 0, 25),
+      station("A", 0, 0, 10),
+      station("B", 0, 90, 20),
+      station("C", 0, 180, 0),
+      station("D", 0, -90, 30),
+    ];
+    const model = buildStationModel(symmetricPairs);
+
+    const sample = sibsonTemperatureAt(model, { lat: 0, lon: 45 });
+
+    expect(sample.method).toBe("sibson");
+    expect(Math.abs(sample.tempC - 15)).toBeLessThan(1e-9);
   });
 });

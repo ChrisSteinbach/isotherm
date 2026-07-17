@@ -1,6 +1,6 @@
 import { PNG } from "pngjs";
 import type { LatLon } from "spherical-delaunay";
-import { temperatureAt } from "./interpolate";
+import { sibsonTemperatureAt, temperatureAt } from "./interpolate";
 import type { StationModel } from "./model";
 
 export interface RenderOptions {
@@ -8,6 +8,10 @@ export interface RenderOptions {
   width?: number;
   /** °C between isotherm contour lines. Default 5. */
   isothermStepC?: number;
+  /** Use Sibson (natural-neighbor) interpolation instead of plain
+   *  barycentric — smoother across triangle edges, at more work per pixel.
+   *  Default false. */
+  sibson?: boolean;
 }
 
 const DEFAULT_WIDTH = 1440;
@@ -77,13 +81,22 @@ export function colorForTemp(tempC: number): [number, number, number] {
  * which turns each lookup after the first-in-row into an O(1) walk instead
  * of a fresh nearest-vertex search — essential at ~1M pixels for a full
  * render. The hint resets at the start of every row.
+ *
+ * `sibson` swaps the sampler to {@link sibsonTemperatureAt} — both
+ * samplers return a `{tempC, triangle}`-shaped result, so the warm-start
+ * chaining above works identically either way. Sibson samples that degrade
+ * to the barycentric fallback are counted and, if any occurred, reported in
+ * a single summary line once the grid finishes (not per-pixel — this runs
+ * at up to ~1M samples).
  */
 export function temperatureGrid(
   model: StationModel,
   width: number,
   height: number,
+  sibson = false,
 ): Float32Array {
   const grid = new Float32Array(width * height);
+  let fallbackCount = 0;
 
   for (let y = 0; y < height; y++) {
     const lat = 90 - ((y + 0.5) / height) * 180;
@@ -92,10 +105,24 @@ export function temperatureGrid(
     for (let x = 0; x < width; x++) {
       const lon = -180 + ((x + 0.5) / width) * 360;
       const loc: LatLon = { lat, lon };
-      const sample = temperatureAt(model, loc, startTriangle);
-      grid[y * width + x] = sample.tempC;
-      startTriangle = sample.triangle;
+
+      if (sibson) {
+        const sample = sibsonTemperatureAt(model, loc, startTriangle);
+        grid[y * width + x] = sample.tempC;
+        startTriangle = sample.triangle;
+        if (sample.method === "fallback") fallbackCount++;
+      } else {
+        const sample = temperatureAt(model, loc, startTriangle);
+        grid[y * width + x] = sample.tempC;
+        startTriangle = sample.triangle;
+      }
     }
+  }
+
+  if (fallbackCount > 0) {
+    console.error(
+      `sibson fallback on ${fallbackCount} of ${width * height} pixels`,
+    );
   }
 
   return grid;
@@ -121,7 +148,7 @@ export function renderTemperatureMap(
   const step = opts.isothermStepC ?? DEFAULT_ISOTHERM_STEP_C;
   const legend = legendHeight(width);
 
-  const grid = temperatureGrid(model, width, height);
+  const grid = temperatureGrid(model, width, height, opts.sibson ?? false);
   const band = (index: number): number => Math.floor(grid[index] / step);
 
   const png = new PNG({ width, height: height + legend });
