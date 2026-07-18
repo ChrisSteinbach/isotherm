@@ -2,12 +2,12 @@ import {
   dot,
   locateTriangle,
   sphericalCircumcenter,
+  sphericalPolygonArea,
   type Point3D,
   type PointLocation,
   type QueryContext,
 } from "spherical-delaunay";
 import { vertexPoint, type Circumdata } from "./circumdata";
-import { sphericalPolygonArea } from "./spherical-area";
 
 /**
  * Sibson (natural-neighbor) interpolation weights at a query point.
