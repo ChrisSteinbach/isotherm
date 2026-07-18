@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "server",
+  "dolt_database": "isotherm",
+  "project_id": "c327b4d4-b55b-4f23-9ca5-85d75f74d27f"
+}
