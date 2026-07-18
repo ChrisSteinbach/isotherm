@@ -2,8 +2,8 @@
 
 A global temperature map interpolated from raw weather-station observations.
 
-Second consumer of the [`spherical-delaunay`](../tour-guide/lib/spherical-delaunay)
-package (the first is [WikiRadar](../tour-guide)). This project exists to put real
+Second consumer of the [`spherical-delaunay`](https://github.com/ChrisSteinbach/spherical-delaunay)
+package (the first is [WikiRadar](https://github.com/ChrisSteinbach/tour-guide)). This project exists to put real
 design pressure on the library API from a direction WikiRadar never pulls:
 point location, interpolation weights, and eventually the Voronoi dual — not
 just nearest-vertex queries.
@@ -76,8 +76,10 @@ The point of this project: everything awkward about consuming
 stabilizes.
 
 - `tour-guide-rlfv` — point-location query (containing triangle + weights)
-- `tour-guide-c0hv` — publishable packaging (currently consumed as TS source
-  via a `file:` dependency; requires a TS-aware toolchain)
+- `tour-guide-c0hv` — publishable packaging: resolved. The library is now
+  published as [`spherical-delaunay@0.1.0`](https://www.npmjs.com/package/spherical-delaunay)
+  and consumed from the npm registry (previously a `file:` dependency on the
+  in-monorepo source).
 - `tour-guide-19xc` — circumcenters are dropped by serialization/flattening, so
   every consumer that needs them (Sibson does, once per triangle) has to
   recompute from scratch; `circumdata.ts` is the prototype for a

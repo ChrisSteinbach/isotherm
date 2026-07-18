@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "pngjs": "^7.0.0",
-    "spherical-delaunay": "file:../tour-guide/lib/spherical-delaunay"
+    "spherical-delaunay": "^0.1.0"
   },
   "devDependencies": {
     "@types/node": "^25.9.3",
